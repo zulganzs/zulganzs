@@ -65,7 +65,6 @@
 | [Hand Detection](https://github.com/zulganzs/hand-detection) | Membaca 21 titik tangan dan gestur jempol dari webcam. | Python, MediaPipe, OpenGL |
 | [Website Downloader](https://github.com/zulganzs/Website-downloader) | Mengunduh kode dan aset sebuah website, lengkap dengan progres langsung. | Express, Puppeteer, Socket.io |
 
-## Kebun kontribusi
 
 <img src="assets/kebun.svg" width="100%" alt="Grafik kontribusi setahun terakhir sebagai kebun pixel art yang dipanen ular">
 
