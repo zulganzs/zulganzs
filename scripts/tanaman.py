@@ -4,12 +4,12 @@ Tiap huruf = satu piksel, titik = kosong. Warnanya ada di WARNA.
 """
 
 WARNA = {
-    "L": "#1E4D34",  # daun
+    "L": "#143A26",  # daun
     "R": "#C5283D",  # merah
     "O": "#D9571E",  # oranye
     "D": "#7A3B12",  # cokelat
     "Y": "#C47A0E",  # kuning tua
-    "P": "#6B2E83",  # ungu
+    "P": "#4F1C69",  # ungu
     "W": "#FFF6DC",  # putih
     "K": "#241F3A",  # hitam
 }

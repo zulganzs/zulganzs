@@ -81,7 +81,7 @@ def main():
 <g clip-path="url(#kaca)"><g class="kuntul" fill="#FBEBCB">
 <path class="s1" d="M233 40h2v1h-2zM235 41h1v1h-1zM236 40h2v1h-2zM224 45h2v1h-2zM226 46h1v1h-1zM227 45h2v1h-2z"/>
 <path class="s2" d="M233 42h2v1h-2zM235 41h1v1h-1zM236 42h2v1h-2zM224 47h2v1h-2zM226 46h1v1h-1zM227 47h2v1h-2z"/></g></g>
-<image href="{embed(title)}" x="8" y="26" width="{title.width}" height="{title.height}"/>
+<image href="{embed(title)}" x="4" y="26" width="{title.width}" height="{title.height}"/>
 <svg x="{CHAR_X}" y="{CHAR_Y}" width="{CELL}" height="{CELL}" viewBox="0 0 {CELL} {CELL}">
 <image class="orang" href="{embed(typing_strip())}" width="{CELL * 4}" height="{CELL}"/></svg>
 </svg>

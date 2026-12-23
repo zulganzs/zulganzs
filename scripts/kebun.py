@@ -18,8 +18,8 @@ QUERY = """query($login:String!){user(login:$login){contributionsCollection{
 contributionCalendar{weeks{contributionDays{date weekday contributionLevel}}}}}}"""
 LEVEL = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2,
          "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
-TILE = {1: ("#CFE0A0", "#B4CB7E"), 2: ("#8CC26B", "#70A852"),
-        3: ("#4F9E58", "#3D8448"), 4: ("#FFD04F", "#E8AE2C")}
+TILE = {1: ("#4E8F55", "#3F7A47"), 2: ("#7DBB58", "#66A344"),   # makin ramai makin terang
+        3: ("#B5D65F", "#9ABD45"), 4: ("#FFD95A", "#EDBB35")}
 
 PLOT, STEP = 13, 15          # sisi petak, jarak antarpetak
 LEFT, TOP = 21, 98           # posisi petak pertama
@@ -29,17 +29,19 @@ INK, CREAM, SNAKE = "#241F3A", "#FBEBCB", "#E0673C"
 EMPTY, WATER = "#566092", "#7580B4"
 
 HEAD = """
-..KKKKKKK...
-.KSSSSSSSK..
-KSSSSSWWSSK.
-KSSSSSWKSSSK
-KSSSSSSSSSSK
-KSSSSSSSSSSK
-KSSSSSSSSSSK
-KSSSSSWKSSSK
-KSSSSSWWSSK.
-.KSSSSSSSK..
-..KKKKKKK..."""
+....KKKKK.......
+..KKSSSSSKK.....
+.KSSSSSSSSSKK...
+KSSSSSWWWSSSSK..
+KSSSSSWKKSSSSSK.
+KSSSSSWKKSSSSKSK
+KSSSSSSSSSSSSSSK
+KSSSSSWKKSSSSKSK
+KSSSSSWKKSSSSSK.
+KSSSSSWWWSSSSK..
+.KSSSSSSSSSKK...
+..KKSSSSSKK.....
+....KKKKK......."""
 
 
 def weeks_from(payload):
@@ -158,7 +160,8 @@ def symbols():
         for level, (light, dark) in TILE.items())
     crops = "".join(f'<g id="m{month}">{pixel.sprite(art, WARNA, 2, 1)}</g>'
                     for month, (_, art) in BULAN.items())
-    return tiles + crops
+    stubble = f'<path id="sisa" fill="{INK}" fill-opacity=".55" d="M3 7h1v3h-1zM6 6h1v4h-1zM9 7h1v3h-1z"/>'
+    return tiles + crops + stubble
 
 
 def month_labels(weeks):
@@ -204,18 +207,20 @@ def render(weeks, seed):
         if level:
             month = int(days[cell]["date"][5:7])
             delay = distance / total * SECONDS - SECONDS
-            crops.append(f'<g transform="translate({x} {y})"><g class="t" style="animation-delay:{delay:.2f}s">'
-                         f'<use href="#t{level}"/><use href="#m{month}"/></g></g>')
+            crops.append(f'<g transform="translate({x} {y})" style="--d:{delay:.2f}s"><use href="#t{level}"/>'
+                         f'<use href="#sisa" class="s"/><use href="#m{month}" class="t"/></g>')
 
     layers, layer_css = body_layers(total)
     steps = round(total / 3)
     this_month = int(weeks[-1]["contributionDays"][-1]["date"][5:7])
-    head = pixel.sprite(HEAD, {"K": INK, "S": SNAKE, "W": CREAM}, -5.5, -5.5)
+    head = pixel.sprite(HEAD, {"K": INK, "S": SNAKE, "W": CREAM}, -6.5, -6.5)
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" shape-rendering="crispEdges" role="img" aria-labelledby="judul">
 <title id="judul">Grafik kontribusi zulganzs setahun terakhir, digambar sebagai kebun pixel art yang dipanen ular</title>
 <style>
-.t{{animation:panen {SECONDS}s step-end infinite}}
+.t{{animation:panen {SECONDS}s step-end infinite;animation-delay:var(--d)}}
+.s{{opacity:0;animation:sisa {SECONDS}s step-end infinite;animation-delay:var(--d)}}
+@keyframes sisa{{0%{{opacity:1}}6%,100%{{opacity:0}}}}
 @keyframes panen{{0%{{opacity:0}}6%{{opacity:1;transform:translateY(-3px)}}6.4%{{transform:translateY(-1px)}}6.8%,100%{{opacity:1;transform:none}}}}
 .u use{{animation:{SECONDS}s steps({steps}) infinite}}
 .k{{offset-path:path("{path}");offset-rotate:auto;animation:maju {SECONDS}s steps({steps}) infinite}}
@@ -223,7 +228,7 @@ def render(weeks, seed):
 .l{{animation:lidah 1.6s step-end infinite}}
 @keyframes lidah{{0%{{opacity:0}}70%{{opacity:1}}90%{{opacity:0}}}}
 {layer_css}
-@media (prefers-reduced-motion:reduce){{.t,.l{{animation:none}}.u use,.k{{animation-play-state:paused;animation-delay:-{SECONDS * 0.4:.1f}s}}}}
+@media (prefers-reduced-motion:reduce){{.t,.s,.l{{animation:none}}.u use,.k{{animation-play-state:paused;animation-delay:-{SECONDS * 0.4:.1f}s}}}}
 </style>
 <defs>{symbols()}<path id="jalur" d="{path}" fill="none"/></defs>
 {scenery(width, height)}
@@ -231,7 +236,7 @@ def render(weeks, seed):
 <path fill="{EMPTY}" d="{''.join(soil)}"/><path fill="{WATER}" d="{''.join(ripples)}"/>
 {''.join(crops)}
 <g class="u">{layers}</g>
-<g class="k"><path class="l" fill="#C5283D" d="M6.5 -.5h4v-1h2v1h-1v1h1v1h-2v-1h-4z"/>{head}</g>
+<g class="k"><path class="l" fill="#C5283D" d="M9.5 -.5h4v-1h2v1h-1v1h1v1h-2v-1h-4z"/>{head}</g>
 </svg>
 """
 

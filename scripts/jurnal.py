@@ -12,8 +12,8 @@ import pixel
 from tanaman import BULAN
 
 WIB = timezone(timedelta(hours=7))
-ROWS = 5
-WIDTH, ROW_HEIGHT, TOP = 420, 22, 34
+LINES = 6                           # baris isi, termasuk nama repo
+WIDTH, ROW_HEIGHT, TOP = 300, 15, 28
 INK, PAPER, LINE = "#3B2A20", "#FBEBCB", "#E6CFA0"
 WOOD, WOOD_DARK, WOOD_LIGHT = "#8A5A3C", "#5C3826", "#B07A4E"
 
@@ -83,7 +83,7 @@ def fetch_events(login):
 
 
 def summarise(events, login):
-    """Satu baris per hari per repo, misalnya '2 push, 1 pull request'."""
+    """Kelompokkan per repo supaya namanya cukup muncul sekali."""
     grouped = {}
     for event in events:
         repo = event["repo"]["name"]
@@ -92,15 +92,18 @@ def summarise(events, login):
         when = datetime.fromisoformat(event["created_at"].replace("Z", "+00:00")).astimezone(WIB)
         counts = grouped.setdefault((when.date(), repo), {})
         counts[event["type"]] = counts.get(event["type"], 0) + 1
-    rows = []
-    for (day, repo), counts in sorted(grouped.items(), key=lambda item: item[0][0], reverse=True)[:ROWS]:
+    groups, used = {}, 0
+    for (day, repo), counts in sorted(grouped.items(), key=lambda item: item[0][0], reverse=True):
+        needed = 1 if repo in groups else 2
+        if used + needed > LINES:
+            break
+        used += needed
         ranked = sorted(counts.items(), key=lambda item: -item[1])
-        rows.append({
+        groups.setdefault(repo, []).append({
             "date": f"{day.day} {BULAN[day.month][0]}",
-            "repo": repo.removeprefix(f"{login}/"),
             "what": ", ".join(f"{n} {NAMES[kind][0]}" for kind, n in ranked[:2]),
             "icon": NAMES[ranked[0][0]][1]})
-    return rows
+    return {repo.removeprefix(f"{login}/"): rows for repo, rows in groups.items()}
 
 
 def fit(content, room):
@@ -111,45 +114,47 @@ def fit(content, room):
     return content + "..."
 
 
-def render(rows):
-    height = TOP + max(1, len(rows)) * ROW_HEIGHT + 12
+def render(groups):
+    lines = sum(1 + len(rows) for rows in groups.values()) or 1
+    height = TOP + lines * ROW_HEIGHT + 9
     parts = [f'<path fill="{WOOD_DARK}" d="M0 0h{WIDTH}v{height}h-{WIDTH}z"/>',
              f'<path fill="{WOOD}" d="M2 2h{WIDTH - 4}v{height - 4}h-{WIDTH - 4}z"/>',
              f'<path fill="{WOOD_LIGHT}" d="M2 2h{WIDTH - 4}v2h-{WIDTH - 4}z"/>',
-             f'<path fill="{PAPER}" d="M8 26h{WIDTH - 16}v{height - 34}h-{WIDTH - 16}z"/>',
-             pixel.text("Jurnal aktivitas", 12, 10, PAPER)]
-    for x, y in ((4, 6), (WIDTH - 6, 6), (4, height - 7), (WIDTH - 6, height - 7)):
-        parts.append(f'<path fill="{WOOD_DARK}" d="M{x} {y}h2v2h-2z"/>')
-    if not rows:
-        parts.append(pixel.text("Belum ada aktivitas publik bulan ini.", 28, TOP + 6, INK))
-    for i, row in enumerate(rows):
-        y = TOP + i * ROW_HEIGHT
-        if i:
-            parts.append(f'<path fill="{LINE}" d="M14 {y - 4}h{WIDTH - 28}v1h-{WIDTH - 28}z"/>')
-        art, colors = ICONS[row["icon"]]
-        parts.append(pixel.sprite(art, colors, 28, y + 2))
-        parts.append(pixel.text(row["date"], 44, y + 3, "#9C5A2E"))
-        what_x = WIDTH - 16 - pixel.text_width(row["what"])
-        parts.append(pixel.text(fit(row["repo"], what_x - 90), 82, y + 3, INK))
-        parts.append(pixel.text(row["what"], what_x, y + 3, "#3D7A48"))
-    arrow = f'<path class="panah" fill="#E0673C" d="M15 {TOP + 2}h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2z"/>'
-    alt = "; ".join(f"{r['date']} {r['repo']}: {r['what']}" for r in rows) or "belum ada aktivitas publik"
+             f'<path fill="{PAPER}" d="M7 20h{WIDTH - 14}v{height - 27}h-{WIDTH - 14}z"/>',
+             pixel.text("Jurnal aktivitas", 10, 8, PAPER)]
+    if not groups:
+        parts.append(pixel.text("Belum ada aktivitas publik.", 14, TOP, INK))
+    y = TOP - 1
+    for index, (repo, rows) in enumerate(groups.items()):
+        if index:
+            parts.append(f'<path fill="{LINE}" d="M12 {y - 4}h{WIDTH - 24}v1h-{WIDTH - 24}z"/>')
+        parts.append(pixel.text(fit(repo, WIDTH - 28), 14, y, INK))
+        y += ROW_HEIGHT
+        for row in rows:
+            art, colors = ICONS[row["icon"]]
+            parts.append(pixel.sprite(art, colors, 26, y - 1))
+            parts.append(pixel.text(row["date"], 42, y, "#8A4A22"))
+            parts.append(pixel.text(fit(row["what"], WIDTH - 98), 84, y, "#2F6B3B"))
+            y += ROW_HEIGHT
+    arrow = f'<path class="panah" fill="#E0673C" d="M14 {TOP + ROW_HEIGHT - 1}h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2z"/>'
+    alt = "; ".join(f"{repo}: " + ", ".join(f"{r['date']} {r['what']}" for r in rows)
+                    for repo, rows in groups.items()) or "belum ada aktivitas publik"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" shape-rendering="crispEdges" role="img" aria-labelledby="judul">
 <title id="judul">Jurnal aktivitas: {alt}</title>
 <style>.panah{{animation:geser .9s step-end infinite}}@keyframes geser{{50%{{transform:translateX(2px)}}}}
 @media (prefers-reduced-motion:reduce){{.panah{{animation:none}}}}</style>
-{''.join(parts)}{arrow if rows else ''}
+{''.join(parts)}{arrow if groups else ''}
 </svg>
 """
 
 
 def main():
     login, output = sys.argv[1], sys.argv[2]
-    rows = summarise(fetch_events(login), login)
+    groups = summarise(fetch_events(login), login)
     with open(output, "w", encoding="utf-8") as handle:
-        handle.write(render(rows))
-    for row in rows:
-        print(row["date"], row["repo"], "|", row["what"])
+        handle.write(render(groups))
+    for repo, rows in groups.items():
+        print(repo, "|", "; ".join(f"{r['date']}: {r['what']}" for r in rows))
 
 
 if __name__ == "__main__":
