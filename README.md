@@ -1,4 +1,4 @@
-<a href="https://zulganzs.github.io"><img src="assets/banner.svg" width="100%" alt="zulganzs, kamar pixel art dengan jendela menghadap sawah saat matahari terbenam"></a>
+<a href="https://zulganzs.github.io"><img src="assets/banner.svg" width="100%" alt="zulganzs mengetik di laptop ditemani kucing di depan jendela yang menghadap sawah saat senja"></a>
 
 <p>
   <a href="https://zulganzs.github.io"><img alt="Buka portofolio" src="https://img.shields.io/badge/Buka_portofolio-E0673C?style=for-the-badge"></a>
